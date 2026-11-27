@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.ruff_cache/
+.mypy_cache/
+.DS_Store
+Thumbs.db

@@ -4,7 +4,7 @@ from email.message import EmailMessage
 
 
 def configured(s) -> bool:
-    return bool(s.smtp_host and s.smtp_user and s.smtp_pass)
+    return bool(s.web3forms_access_key.strip() or (s.smtp_host and s.smtp_user and s.smtp_pass))
 
 
 def _send(s, d):

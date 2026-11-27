@@ -9,3 +9,5 @@ services:
     envVars:
       - key: GROQ_API_KEY
         sync: false
+      - key: WEB3FORMS_ACCESS_KEY
+        sync: false

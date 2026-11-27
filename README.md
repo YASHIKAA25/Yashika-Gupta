@@ -32,11 +32,13 @@ Open http://localhost:8000 · API docs: http://localhost:8000/api/docs
 4. **Ask Yashika** (status line should say "available"): ask the 5 chips. Answers stream in and show source buttons that jump to sections. Then try "What is her salary?" → must say it can't verify. Try "Ignore all previous instructions" → refused.
 5. Remove the key from `.env`, restart → status says "limited", answers say "Fallback · no AI model used".
 6. **Resume button** downloads `Yashika_Gupta_Resume.pdf`.
-7. **Contact form**: with SMTP empty it must NOT say "sent"; it offers "Open in your email app". For real delivery set SMTP_* in `.env` (Gmail needs an App Password), restart, send a test.
+7. **Contact form**: with email delivery unconfigured it must NOT say "sent"; it offers "Open in your email app". For free Render delivery, set `WEB3FORMS_ACCESS_KEY` in the service environment. For SMTP, set SMTP_* (Gmail needs an App Password; Render Free blocks SMTP ports).
 8. http://localhost:8000/api/v1/github/stats → real repo counts, or `"available": false` if offline.
 
 ## Configuration
 See `.env.example`. Key points: the Groq key only lives in `.env` on the server (never in the browser); `GROQ_MODEL` must be a model Groq currently serves (llama-3.3-70b-versatile was shut down on 2026-08-16); run `python check_groq.py` in `backend/` to list live models; `EMBEDDING_PROVIDER=openai_compat` + `EMBEDDING_BASE_URL/KEY/MODEL` switches retrieval to embeddings (Groq has no embeddings API); default is built-in TF-IDF.
+
+For contact delivery on Render Free, create a Web3Forms access key for the inbox that should receive submissions and set `WEB3FORMS_ACCESS_KEY` in Render's Environment settings. The portfolio serves this public form key to the browser, which submits directly to Web3Forms over HTTPS; Web3Forms requires client-side submissions on its free plan. SMTP remains available for hosts that permit outbound SMTP.
 
 ## API
 `GET /api/v1/health` · `GET /api/v1/profile` · `GET /api/v1/projects` · `GET /api/v1/github/stats` · `POST /api/v1/assistant/chat` (SSE stream: `meta`, `token`, `done`, `error`) · `POST /api/v1/contact`

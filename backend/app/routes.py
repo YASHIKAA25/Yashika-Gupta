@@ -51,6 +51,12 @@ async def health(request: Request):
     return {"status": "ok", "assistant": "llm" if s.groq_api_key else "fallback", "email_delivery": contact_svc.configured(s)}
 
 
+@router.get("/contact/config")
+async def contact_config(request: Request):
+    # Web3Forms access keys are designed to be public client-side form identifiers.
+    return {"web3forms_access_key": request.app.state.settings.web3forms_access_key.strip()}
+
+
 @router.get("/profile")
 async def profile(request: Request):
     kb = request.app.state.kb
@@ -88,6 +94,8 @@ async def contact(body: ContactIn, request: Request):
     if not st.rl_contact.allow(ip(request)):
         return err(429, "rate_limited", "Too many messages. Please try again later.")
     mailto = f"mailto:{st.settings.contact_to}"
+    if st.settings.web3forms_access_key.strip():
+        return err(400, "browser_delivery_required", "Submit this contact form from the portfolio website.", mailto=mailto)
     if not contact_svc.configured(st.settings):
         return err(503, "email_not_configured", "Email delivery isn't set up on this server.", mailto=mailto)
     d = {k: clean(getattr(body, k)).replace("\n", " ") if k != "message" else clean(body.message) for k in ("name", "email", "subject", "message")}

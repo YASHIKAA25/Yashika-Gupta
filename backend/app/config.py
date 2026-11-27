@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_pass: str = ""
+    web3forms_access_key: str = ""
     contact_to: str = "yashikaa2405@gmail.com"
     assistant_rate_per_min: int = 10
     contact_rate_per_hour: int = 3

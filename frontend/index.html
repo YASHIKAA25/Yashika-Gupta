@@ -199,6 +199,7 @@ const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){docume
 addEventListener("scroll",()=>{const h=document.documentElement,p=Math.round(h.scrollTop/(h.scrollHeight-h.clientHeight||1)*100);$("#prog").style.width=p+"%";$("#pct").textContent=p+"%"},{passive:true});
 // backend integration
 const mailto=f=>`mailto:${EMAIL}?subject=${encodeURIComponent(f.elements.subject.value)}&body=${encodeURIComponent(f.elements.message.value+"\n\n— "+f.elements.name.value+" ("+f.elements.email.value+")")}`;
+let WEB3FORMS_KEY="";
 ["What is Yashika’s backend experience?","Explain DocuSentinel","How does AegisOps use LangGraph?","What technologies does she work with?","What roles is she looking for?"].forEach(q=>{const b=E("button",q);b.type="button";b.onclick=()=>{$("#q").value=q;$("#qf").requestSubmit()};$("#chips").append(b)});
 async function ask(m){const ans=$("#ans"),src=$("#src"),mode=$("#mode"),btn=$("#qb");ans.textContent="";src.innerHTML="";mode.textContent="Thinking…";btn.disabled=true;
 try{const r=await fetch(API+"/api/v1/assistant/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m})});
@@ -213,15 +214,17 @@ $("#f").onsubmit=async e=>{e.preventDefault();const f=e.target,o=$("#ok"),b=f.qu
 [["name",v=>v.trim().length>1,"Enter your name."],["email",v=>/^\S+@\S+\.\S+$/.test(v),"Enter a valid email address."],["subject",v=>v.trim().length>2,"Enter a subject."],["message",v=>v.trim().length>=10,"Write at least 10 characters."]].forEach(([n,t,m])=>{const i=f.elements[n],g=t(i.value);i.setAttribute("aria-invalid",!g);i.parentElement.querySelector(".er").textContent=g?"":m;if(!g)ok=false});
 o.style.display="block";if(!ok){o.textContent="Fix the highlighted fields and try again.";return}
 if(!BACK){o.textContent="The contact server isn’t connected, so your email app is opening instead. Nothing has been sent yet.";location.href=mailto(f);return}
+if(f.elements.website.value){o.textContent="Submission rejected.";return}
 b.disabled=true;b.textContent="Sending…";o.textContent="Sending your message…";
-try{const r=await fetch(API+"/api/v1/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.elements.name.value,email:f.elements.email.value,subject:f.elements.subject.value,message:f.elements.message.value,website:f.elements.website.value})});const j=await r.json().catch(()=>({}));
-if(r.ok){o.textContent="Message sent. Thank you, I’ll reply by email.";f.reset()}else if(r.status===503||r.status===502)o.innerHTML=`${j.error.message} <a href="${mailto(f)}">Open in your email app</a>`;else o.textContent=j.error?.message||"Something went wrong. Please try again."}
-catch{o.innerHTML=`Couldn’t reach the server. <a href="${mailto(f)}">Open in your email app</a>`}
+try{let r,j;if(WEB3FORMS_KEY){const data=new FormData();data.append("access_key",WEB3FORMS_KEY);data.append("name",f.elements.name.value);data.append("email",f.elements.email.value);data.append("subject","[Portfolio] "+f.elements.subject.value);data.append("message",f.elements.message.value);data.append("from_name","Yashika Gupta Portfolio");data.append("botcheck","");r=await fetch("https://api.web3forms.com/submit",{method:"POST",body:data});j=await r.json().catch(()=>({}));if(r.ok&&j.success){o.textContent="Message sent. Thank you, I’ll reply by email.";f.reset()}else throw new Error(j.message||j.body?.message||"Email service could not send the message.")}
+else{r=await fetch(API+"/api/v1/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.elements.name.value,email:f.elements.email.value,subject:f.elements.subject.value,message:f.elements.message.value,website:f.elements.website.value})});j=await r.json().catch(()=>({}));if(r.ok){o.textContent="Message sent. Thank you, I’ll reply by email.";f.reset()}else if(r.status===503||r.status===502){o.textContent=j.error?.message||"Email delivery isn’t configured.";const a=E("a");a.href=mailto(f);a.textContent="Open in your email app";o.append(" ",a)}else o.textContent=j.error?.message||"Something went wrong. Please try again."}}
+catch(e){o.textContent=e.message+" ";const a=E("a");a.href=mailto(f);a.textContent="Open in your email app";o.append(a)}
 b.disabled=false;b.textContent="Send message"};
 (async()=>{let h=null;try{const r=await fetch(API+"/api/v1/health");if(r.ok)h=await r.json()}catch(e){}
 BACK=!!(h&&h.status==="ok");const ast=$("#ast");
 if(!BACK){ast.textContent="status: unavailable";$("#q").disabled=true;$("#qb").disabled=true;$("#chips").style.display="none";$("#ans").textContent="The assistant needs the portfolio backend, which isn’t connected to this page. It doesn’t answer questions here.";$("#cn").textContent="The contact server isn’t connected here, so the form opens your email app.";return}
 ast.textContent=h.assistant==="llm"?"status: available · AI model connected":"status: limited · no AI key set, answers use fallback text";
+try{const c=await fetch(API+"/api/v1/contact/config");if(c.ok)WEB3FORMS_KEY=(await c.json()).web3forms_access_key||""}catch(e){}
 $("#cn").textContent=h.email_delivery?"Messages are delivered to my inbox.":"Email delivery isn’t configured on this server, so the form will offer your email app instead.";
 try{const g=await (await fetch(API+"/api/v1/github/stats")).json();if(g.available)$("#gh").textContent=`GitHub · ${g.public_repos} public repos · ${g.stars} stars · ${g.languages.slice(0,4).join(", ")} · source: ${g.source}, updated ${new Date(g.last_updated).toLocaleString()}`}catch(e){}})();
 </script>
